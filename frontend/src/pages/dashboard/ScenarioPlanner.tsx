@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button, EmptyState, PageHeader, Panel, Pill } from '../../components/ui';
 import { SelectField } from '../../components/Field';
 import { WARDS } from '../../config';
+import { useSessionState } from '../../lib/useSessionState';
 import { scoreProposal, type ScoreResult } from '../../services/climateApi';
 import { usePlan } from '../../state/PlanContext';
 import type { MaterialLine } from '../../types';
@@ -44,6 +45,12 @@ const CATEGORY_MATCH: Record<SwapCategory, (id: string) => boolean> = {
   brick: (id) => ['brick_clay', 'fly_ash_brick', 'aac_block', 'hollow_concrete_block'].includes(id),
 };
 
+const SWAP_LABEL: Record<SwapCategory, string> = {
+  cement: 'Cement',
+  steel: 'Steel',
+  brick: 'Walling',
+};
+
 const FACTORS: { key: string; label: string; upIsGood: boolean }[] = [
   { key: 'flood', label: 'Flood', upIsGood: false },
   { key: 'heat', label: 'Heat', upIsGood: false },
@@ -53,11 +60,11 @@ const FACTORS: { key: string; label: string; upIsGood: boolean }[] = [
 
 export default function ScenarioPlanner() {
   const { result, inputs } = usePlan();
-  const [swaps, setSwaps] = useState<Partial<Record<SwapCategory, string>>>({});
-  const [scenarioWard, setScenarioWard] = useState<number | ''>('');
-  const [canopyLever, setCanopyLever] = useState(0);
+  const [swaps, setSwaps] = useSessionState<Partial<Record<SwapCategory, string>>>('dishadharti.scenario.swaps', {});
+  const [scenarioWard, setScenarioWard] = useSessionState<number | ''>('dishadharti.scenario.ward', '');
+  const [canopyLever, setCanopyLever] = useSessionState<number>('dishadharti.scenario.canopy', 0);
   const [rescoring, setRescoring] = useState(false);
-  const [scenario, setScenario] = useState<ScoreResult | null>(null);
+  const [scenario, setScenario] = useSessionState<ScoreResult | null>('dishadharti.scenario.result', null);
   const [scenarioError, setScenarioError] = useState<string | null>(null);
 
   const baseWard = result?.ward ?? inputs.wardNo;
@@ -72,6 +79,11 @@ export default function ScenarioPlanner() {
     });
     return out;
   }, [swaps, inputs.materials]);
+
+  // A swap needs a matching line in the BOQ; without one it silently does nothing.
+  const unmatchedSwaps = (Object.keys(swaps) as SwapCategory[]).filter(
+    (cat) => swaps[cat] && !inputs.materials.some((m) => CATEGORY_MATCH[cat](m.materialId)),
+  );
 
   // Canopy lever: plant the given share of open (unbuilt, unpaved, uncanopied) land.
   const openPct = Math.max(0, 100 - (inputs.builtUpPct ?? 0) - (inputs.pavedPct ?? 0) - (inputs.canopyPct ?? 0));
@@ -102,6 +114,7 @@ export default function ScenarioPlanner() {
         storeys: inputs.storeys ?? undefined,
         projectType: inputs.projectType,
         vegetation: canopyChanged ? scenarioCanopyPct : undefined,
+        vegetationOverride: canopyChanged,
         water: 0,
       });
       setScenario(res);
@@ -195,8 +208,8 @@ export default function ScenarioPlanner() {
                   onChange={(e) => setCanopyLever(Number(e.target.value))}
                 />
                 <p className="field__hint">
-                  Open land on this plot: {openPct.toFixed(1)}%. The satellite cube takes precedence where it has a
-                  vegetation measurement — the rescore reports whether this lever was actually used.
+                  Open land on this plot: {openPct.toFixed(1)}%. The lever replaces the measured canopy for this
+                  rescore only; the proposal itself is unchanged.
                 </p>
               </div>
 
@@ -204,6 +217,13 @@ export default function ScenarioPlanner() {
                 <span className="note">Cool roofs: <Pill tone="med">NOT_MODELLED</Pill></span>
                 <span className="note">Permeable paving: <Pill tone="med">NOT_MODELLED</Pill></span>
               </div>
+
+              {unmatchedSwaps.length > 0 && (
+                <p className="field__error" role="status">
+                  {unmatchedSwaps.map((cat) => SWAP_LABEL[cat]).join(', ')} swap has no matching line in this
+                  proposal's bill of materials, so it will not change the rescore. Add that material in Evaluate first.
+                </p>
+              )}
 
               <div className="row-actions" style={{ marginTop: '12px' }}>
                 <Button variant="primary" busy={rescoring} onClick={() => void rescore()}>
@@ -232,8 +252,8 @@ export default function ScenarioPlanner() {
                 scenario
                   ? `Land cover source: ${landcoverSource ?? 'unknown'}. ${
                       leverApplied
-                        ? 'Canopy lever was applied (no cube measurement for this ward).'
-                        : 'Cube measurement took precedence — the canopy lever did not change this score.'
+                        ? 'Canopy lever replaced the measured canopy for this rescore.'
+                        : 'No canopy lever set — measured canopy was used.'
                     }`
                   : 'Run a rescore to see recomputed values.'
               }

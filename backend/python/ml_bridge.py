@@ -536,11 +536,15 @@ def _run_scoring(request: Dict[str, Any]) -> Dict[str, Any]:
 
     sat = _indicators_from_cube(ring, cube)
 
+    # A scenario canopy lever is an explicit what-if: it replaces the measured
+    # canopy for this rescore, rather than only filling a gap in the cube.
+    veg_override = bool(request.get("vegetationOverride")) and request.get("vegetation") is not None
+
     # Land-cover assumptions (explicit user inputs when no cube).
     assumption_fields: List[str] = []
     if sat.get("built_pct") is None and request.get("impervious") is not None:
         assumption_fields.append("impervious_pct")
-    if sat.get("vegetation_pct") is None and request.get("vegetation") is not None:
+    if request.get("vegetation") is not None and (sat.get("vegetation_pct") is None or veg_override):
         assumption_fields.append("vegetation_pct")
     if sat.get("water_pct") is None and request.get("water") is not None:
         assumption_fields.append("water_pct")
@@ -549,22 +553,21 @@ def _run_scoring(request: Dict[str, Any]) -> Dict[str, Any]:
         else "epoch_cube" if sat else "unavailable"
     )
 
-    def _pct_cube_or_fallback(cube_value, fallback):
-        if cube_value is not None:
-            try:
-                return float(cube_value) * 100.0
-            except (TypeError, ValueError):
-                pass
+    # `sat` values are already percentages (_indicators_from_cube converts
+    # fractions once). Scaling them again here is what produced 5940% canopy.
+    def _pct_or_fallback(sat_pct, fallback):
+        if sat_pct is not None:
+            return float(sat_pct)
         if fallback is None:
             return None
         return float(fallback)
 
     indicators = {
-        "impervious_pct": _pct_cube_or_fallback(sat.get("built_pct", sat.get("impervious_pct")), request.get("impervious")),
-        "vegetation_pct": _pct_cube_or_fallback(sat.get("vegetation_pct"), request.get("vegetation")),
-        "water_pct": _pct_cube_or_fallback(sat.get("water_pct"), request.get("water")),
-        "bare_pct": (float(sat["bare_pct"]) * 100.0) if sat.get("bare_pct") is not None else None,
-        "bare_season_pct": (float(sat["bare_season_pct"]) * 100.0) if sat.get("bare_season_pct") is not None else None,
+        "impervious_pct": _pct_or_fallback(sat.get("impervious_pct"), request.get("impervious")),
+        "vegetation_pct": _pct_or_fallback(None if veg_override else sat.get("vegetation_pct"), request.get("vegetation")),
+        "water_pct": _pct_or_fallback(sat.get("water_pct"), request.get("water")),
+        "bare_pct": float(sat["bare_pct"]) if sat.get("bare_pct") is not None else None,
+        "bare_season_pct": float(sat["bare_season_pct"]) if sat.get("bare_season_pct") is not None else None,
         "landcover_source": landcover_source,
         "landcover_assumptions": assumption_fields,
         "lst_mean_c": sat.get("lst_mean_c"),
@@ -578,6 +581,10 @@ def _run_scoring(request: Dict[str, Any]) -> Dict[str, Any]:
     }
 
     ledger = _canopy_ledger(ring, geom.area_m2, ward_no=ward_no if isinstance(ward_no, int) else (int(ward_no) if ward_no is not None else None))
+    # Without a drawn site, the ledger covers the whole ward's census, not this
+    # plot. Tag it so recommendations do not quote ward tree counts as site figures.
+    if ledger is not None:
+        ledger["scope"] = "site" if request.get("geometry") else "ward"
 
     result = S.score_project(v.site, indicators, region, materials_table, ledger=ledger)
     recs = RecommendationEngine().build_recommendations(

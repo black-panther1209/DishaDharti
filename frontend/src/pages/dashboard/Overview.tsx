@@ -38,7 +38,7 @@ export default function Overview() {
               <MetricCard label="Night surface temp" value={o.surfaceTempC.toFixed(1)} unit="°C" note="Night LST, city average (satellite cube)" />
               <MetricCard label="Air quality index" value={aqi != null ? String(aqi) : aq.status === 'loading' ? '…' : 'UNAVAILABLE'} unit={aqi != null ? 'AQI' : ''} note="Open-Meteo, Pune grid point" />
               <MetricCard label="Vegetation cover" value={o.canopyPct.toFixed(1)} unit="%" pill={{ tone: 'med', text: `${(CANOPY_TARGET_PCT - o.canopyPct).toFixed(1)} pts below target` }} note={`Satellite-measured city average. Target is ${CANOPY_TARGET_PCT}%`} />
-              <MetricCard label="Flood-prone wards" value={String(o.floodWards)} unit={`of ${o.totalWards}`} pill={{ tone: 'high', text: `${o.highRiskWards} high risk` }} note="Flood factor ≥ 50 (satellite cube)" />
+              <MetricCard label="Flood-prone wards" value={String(o.floodWards)} unit={`of ${o.totalWards}`} pill={{ tone: 'high', text: `${o.highRiskWards} high impact` }} note="Flood-prone: flood factor ≥ 50. High impact: overall impact band High. Different measures." />
             </div>
 
             <div className="two-col">

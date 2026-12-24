@@ -22,11 +22,16 @@ export const PAGE_INTENSITY: Record<string, number> = {
   'flood-risk': 0.5,
   'scenario-planner': 0.65,
 };
-/** The 41 Pune Municipal Corporation wards (names from pmc_wards_2025.kml). */
-export const WARDS = Array.from({ length: 41 }, (_, i) => ({
-  value: String(i + 1),
-  label: `Ward ${i + 1}`,
-}));
+/**
+ * Wards this build can score. Must match the backend's PMC_DEMO_WARDS
+ * (ml_pipeline/paths.py); the backend rejects any other ward.
+ */
+export const DEMO_WARDS: readonly number[] = [2, 12, 23, 33, 41];
+
+/** Ward options for dropdowns: only the wards that can actually be scored, in numeric order. */
+export const WARDS = [...DEMO_WARDS]
+  .sort((a, b) => a - b)
+  .map((n) => ({ value: String(n), label: `Ward ${n}` }));
 
 /** Cradle-to-gate India materials (IFC Table 16 GWP / CEEW for aluminium). */
 export const MATERIALS: { value: string; label: string; ef: number }[] = [
