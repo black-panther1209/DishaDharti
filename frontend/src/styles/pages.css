@@ -35,7 +35,7 @@
 .landing.is-leaving { pointer-events: none; }
 
 /* ================= Assessment ================= */
-.assess__bar { position: sticky; top: 0; z-index: 8; display: flex; justify-content: space-between; align-items: center; padding: 10px clamp(16px, 4vw, 40px); background: rgba(255, 252, 246, 0.92); border-bottom: 1px solid var(--line); }
+.assess__bar { position: sticky; top: 0; z-index: 8; display: flex; justify-content: space-between; align-items: center; padding: 10px clamp(16px, 4vw, 40px); background: #fffcf6; border-bottom: 1px solid var(--line); }
 .assess__link { font-weight: 600; text-decoration: none; color: var(--ink); }
 .assess { animation: fadein 0.5s ease both; min-width: 0; }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }

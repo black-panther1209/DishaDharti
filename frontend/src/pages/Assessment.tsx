@@ -130,7 +130,7 @@ export default function Assessment() {
                       value={m.quantityKg}
                       onChange={(v) => setMaterialLine(i, { quantityKg: v })}
                     />
-                    <Button type="button" variant="ghost" onClick={() => removeMaterial(i)} style={{ marginBottom: '6px' }}>
+                    <Button type="button" variant="ghost" aria-label={`Remove material line ${i + 1}`} onClick={() => removeMaterial(i)} style={{ marginBottom: '6px' }}>
                       Remove
                     </Button>
                   </div>

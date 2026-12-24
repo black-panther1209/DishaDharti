@@ -167,18 +167,24 @@ export default function Engine() {
               <Panel title="Score a proposal" note="Uses the real ML pipeline (epoch cube + tree census + SCS-CN flood + night LST heat + carbon).">
                 <form onSubmit={handleScore} style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+ fix/bug-list-layout-a11y
+                    <label htmlFor="engine-ward" style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Ward</label>
+                    <select id="engine-ward" value={scoreWard} onChange={(e) => setScoreWard(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26' }}>
+                      {sortedWards.map((w) => <option key={w.ward} value={w.ward}>Ward {w.ward}</option>)}
+
                     <label style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Ward</label>
                     <select value={scoreWard} onChange={(e) => setScoreWard(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26' }}>
                       {WARDS.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
+ main
                     </select>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <label style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Built-up area (m²)</label>
-                    <input type="number" value={builtUp} onChange={(e) => setBuiltUp(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26', width: '120px' }} />
+                    <label htmlFor="engine-built" style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Built-up area (m²)</label>
+                    <input id="engine-built" type="number" value={builtUp} onChange={(e) => setBuiltUp(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26', width: '120px' }} />
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <label style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Plot area (m²)</label>
-                    <input type="number" value={plotArea} onChange={(e) => setPlotArea(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26', width: '120px' }} />
+                    <label htmlFor="engine-plot" style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Plot area (m²)</label>
+                    <input id="engine-plot" type="number" value={plotArea} onChange={(e) => setPlotArea(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26', width: '120px' }} />
                   </div>
                   <button type="submit" className="btn btn--primary btn--md" disabled={scoring}>
                     {scoring ? 'Scoring...' : 'Score proposal'}
