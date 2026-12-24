@@ -163,7 +163,7 @@ export default function ScenarioPlanner() {
         </Panel>
       ) : (
         <>
-          <div className="two-col">
+          <div className="two-col two-col--sim">
             <Panel title="Modify the proposal" note={`Baseline: ward ${result.ward ?? baseWard}, scored ${fmt(result.score.impact_score)} impact, evidence ${result.score.evidence_status}.`}>
               <SelectField
                 id="swap-cement"
@@ -262,7 +262,7 @@ export default function ScenarioPlanner() {
                 <EmptyState title="No rescore yet" text="Set the swaps above and rescore. Deltas shown here come from the ML scorer itself." />
               ) : (
                 <div className="table-wrap">
-                  <table>
+                  <table className="table--compact">
                     <thead>
                       <tr>
                         <th>Measure</th>

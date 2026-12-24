@@ -37,8 +37,10 @@
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: var(--s5); }
 .metric { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 6px; align-content: start; justify-items: start; box-shadow: var(--shadow); }
 .metric__label { font-size: 0.88rem; font-weight: 600; color: var(--ink-soft); }
-.metric__value { font-family: var(--f-display); font-weight: 700; font-size: 2.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.metric__value { font-family: var(--f-display); font-weight: 700; font-size: clamp(1.5rem, 2vw, 2.25rem); line-height: 1; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .metric__value small { font-family: var(--f-body); font-size: 0.9rem; font-weight: 600; color: var(--ink-soft); margin-left: 5px; }
+.table--compact { width: 100%; min-width: 0; }
+.table--compact th, .table--compact td { padding: 6px 6px; font-size: 0.85rem; white-space: normal; }
 .metric__note { font-size: 0.85rem; color: var(--ink-soft); }
 
 /* ---------- segmented control ---------- */
@@ -186,7 +188,7 @@ tr.is-sel td { background: rgba(46, 125, 79, 0.08); }
 .toolbar--tight { padding: 0; border: 0; background: none; margin: 0; }
 .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: var(--s5); align-items: start; }
 .two-col--map { grid-template-columns: minmax(320px, 1.5fr) minmax(260px, 1fr); }
-.two-col--sim { grid-template-columns: minmax(320px, 1.2fr) minmax(280px, 1fr); }
+.two-col--sim { grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.3fr); }
 .shell__content > .panel { margin-bottom: var(--s5); }
 .greenwrap { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; }
 .greenwrap .bars { flex: 1 1 320px; }
@@ -203,3 +205,13 @@ tr.is-sel td { background: rgba(46, 125, 79, 0.08); }
 .detail { display: grid; gap: 12px; justify-items: start; }
 .detail .mlist { width: 100%; }
 .plansum { display: grid; gap: 12px; }
+
+/* Data tables: sticky header, scrollable body, search, sort and pager */
+.table-wrap--scroll { max-height: 520px; overflow: auto; }
+.table-wrap--scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
+.dtable { display: grid; gap: 12px; }
+.dtable__controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dtable__search input { min-width: 220px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); font: inherit; }
+.dtable__pager { display: flex; justify-content: flex-end; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sortbtn { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.sortbtn:focus-visible { outline: 2px solid var(--leaf-deep); outline-offset: 2px; }

@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import DataGate from '../../components/DataGate';
+import DataTable from '../../components/DataTable';
+import type { DataColumn } from '../../components/DataTable';
 import { ConceptMap, BarRow, heatColor, greenColor } from '../../components/charts/Visuals';
 import { EmptyState, PageHeader, Panel, Pill, Segmented } from '../../components/ui';
 import { getWards } from '../../data/api';
@@ -8,7 +10,6 @@ import type { Priority } from '../../types';
 
 type Measure = 'temp' | 'canopy';
 type Filter = 'all' | Priority;
-type Sort = 'hottest' | 'canopy';
 
 interface Ward {
   id: string;
@@ -56,34 +57,26 @@ function safeNum(n: number | undefined, fallback = 0): number {
   return typeof n === 'number' && isFinite(n) ? n : fallback;
 }
 
+/** Signed gap to the city average; values that round to zero show no sign. */
+function fmtGap(gap: number): string {
+  const rounded = Math.round(gap * 10) / 10;
+  if (rounded === 0) return '0.0°';
+  return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded).toFixed(1)}°`;
+}
+
 export default function Heat() {
   const state = useAsync(getWards);
   const [measure, setMeasure] = useState<'temp' | 'canopy'>('temp');
   const [filter, setFilter] = useState<'all' | Priority>('all');
-  const [sort, setSort] = useState<'hottest' | 'canopy'>('hottest');
+  // The selection is kept when a filter hides its tile: the details panel still shows it.
   const [selected, setSelected] = useState<string | null>(null);
 
   const wards = useMemo(() => (state.data ?? []) as Ward[], [state.data]);
 
   const rows = useMemo(() => {
     const w = state.data ?? [];
-    const f = filter === 'all' ? w : w.filter((x) => safePriority(x.priority) === filter);
-    return [...f].sort((a, b) => (sort === 'hottest'
-      ? safeTemp(b.tempC) - safeTemp(a.tempC)
-      : safeCanopy(a.canopyPct) - safeCanopy(b.canopyPct)));
-  }, [state.data, filter, sort]);
-
-  // Clear selection when filtered out
-  useEffect(() => {
-    if (selected && !rows.some((r) => r.id === selected)) {
-      setSelected(rows[0]?.id ?? null);
-    }
-  }, [filter, rows, selected]);
-
-  const maxT = useMemo(() => {
-    const temps = wards.map((w) => safeTemp(w.tempC)).filter((t) => t > 0);
-    return temps.length > 0 ? Math.max(...temps) : 42;
-  }, [wards]);
+    return filter === 'all' ? w : w.filter((x) => safePriority(x.priority) === filter);
+  }, [state.data, filter]);
 
   const selectedWard = useMemo(() => wards.find((w) => w.id === selected) ?? null, [wards, selected]);
 
@@ -135,11 +128,15 @@ export default function Heat() {
                         : greenColor(safeCanopy(w.canopyPct), 0, 100),
                       col: safeNum(w.col),
                       row: safeNum(w.row),
-                      dimmed: !rows.some((r) => r.id === w.id),
+                      hidden: !rows.some((r) => r.id === w.id),
                       darkText: measure === 'temp' ? safeTemp(w.tempC) < 39 : safeCanopy(w.canopyPct) < 18,
                     }))}
-                  />
+                      />
+fix/bug-list-layout
+                  <p className="legend"><span className="legend__ramp" data-measure={measure} />{measure === 'temp' ? 'Cooler (15°C) to hotter (25°C), night LST' : 'Less cover (0%) to 60% or more cover, satellite'}</p>
+
                   <p className="legend"><span className="legend__ramp" data-measure={measure} />{measure === 'temp' ? 'Cooler (15°C) to hotter (25°C), night LST' : 'Less cover (0%) to more cover (100%), satellite'}</p>
+               main
                 </Panel>
 
                 <Panel title={sel ? sel.name : 'Ward details'}>
@@ -148,7 +145,11 @@ export default function Heat() {
                       <Pill tone={safePriority(sel.priority)} />
                       <dl className="mlist">
                         <div><dt>Night LST</dt><dd>{safeTemp(sel.tempC).toFixed(1)}°C</dd></div>
+fix/bug-list-layout
+                        <div><dt>Against city average ({CITY_AVG_TEMP.toFixed(1)}°C)</dt><dd>{fmtGap(safeTemp(sel.tempC) - CITY_AVG_TEMP)}C</dd></div>
+
                         <div><dt>Against city average ({CITY_AVG_TEMP.toFixed(1)}°C)</dt><dd>{formatGap(safeTemp(sel.tempC) - CITY_AVG_TEMP)}</dd></div>
+ main
                         <div><dt>Vegetation</dt><dd>{safeCanopy(sel.canopyPct)}%</dd></div>
                       </dl>
                       <p className="note">Hotter wards with low vegetation are usually the strongest candidates for planting and cool roofs.</p>
@@ -161,46 +162,37 @@ export default function Heat() {
 
               <Panel
                 title="Wards ranked"
-                actions={
-                  <Segmented<'hottest' | 'canopy'>
-                    label="Sort wards"
-                    value={sort}
-                    onChange={setSort}
-                    options={[{ value: 'hottest', label: 'Hottest first' }, { value: 'canopy', label: 'Least cover first' }]}
-                  />
-                }
-                note={`Night LST (satellite cube). City average ${CITY_AVG_TEMP.toFixed(1)}°C.`}
+                note={`Night LST (satellite cube). City average ${CITY_AVG_TEMP.toFixed(1)}°C. Click a column heading to sort.`}
               >
-                {rows.length === 0 ? (
-                  <EmptyState title="No wards match this filter" text="Choose a different priority level." />
-                ) : (
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr><th>Ward</th><th>Night LST</th><th className="n">vs city average</th><th className="n">Vegetation</th><th>Priority</th></tr>
-                      </thead>
-                      <tbody>
-                        {rows.map((w) => (
-                          <tr key={w.id} className={w.id === selected ? 'is-sel' : ''}>
-                            <td><button type="button" className="linkbtn" onClick={() => setSelected(w.id)}>{w.name}</button></td>
-                            <td>
-                              <BarRow
-                                label={w.name}
-                                value={Math.max(0, safeTemp(w.tempC) - 14)}
-                                max={Math.max(maxT - 14, 1)}
-                                display={`${safeTemp(w.tempC).toFixed(1)}°`}
-                                color={heatColor(safeTemp(w.tempC), 15, 25)}
-                              />
-                            </td>
-                            <td className="n">{safeTemp(w.tempC) - CITY_AVG_TEMP >= 0 ? '+' : '−'}{Math.abs(safeTemp(w.tempC) - CITY_AVG_TEMP).toFixed(1)}°</td>
-                            <td className="n">{safeCanopy(w.canopyPct)}%</td>
-                            <td><Pill tone={safePriority(w.priority)} /></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                <DataTable<Ward>
+                  rows={rows}
+                  rowKey={(w) => w.id}
+                  rowClass={(w) => (w.id === selected ? 'is-sel' : '')}
+                  searchText={(w) => `${w.name} ${w.wardNo}`}
+                  searchLabel="Search wards"
+                  defaultSortKey="temp"
+                  emptyText="No wards match this filter."
+                  columns={[
+                    { key: 'ward', label: 'Ward', sortValue: (w) => w.name, render: (w) => <button type="button" className="linkbtn" onClick={() => setSelected(w.id)}>{w.name}</button> },
+                    {
+                      key: 'temp',
+                      label: 'Night LST',
+                      sortValue: (w) => safeTemp(w.tempC),
+                      render: (w) => (
+                        <BarRow
+                          label={w.name}
+                          value={Math.max(0, safeTemp(w.tempC) - 14)}
+                          max={Math.max(maxT - 14, 1)}
+                          display={`${safeTemp(w.tempC).toFixed(1)}°`}
+                          color={heatColor(safeTemp(w.tempC), 15, 25)}
+                        />
+                      ),
+                    },
+                    { key: 'gap', label: 'vs city average', numeric: true, sortValue: (w) => safeTemp(w.tempC) - CITY_AVG_TEMP, render: (w) => fmtGap(safeTemp(w.tempC) - CITY_AVG_TEMP) },
+                    { key: 'canopy', label: 'Vegetation', numeric: true, sortValue: (w) => safeCanopy(w.canopyPct), render: (w) => `${safeCanopy(w.canopyPct)}%` },
+                    { key: 'priority', label: 'Priority', sortValue: (w) => ({ high: 0, med: 1, low: 2 })[safePriority(w.priority)], render: (w) => <Pill tone={safePriority(w.priority)} /> },
+                  ] as DataColumn<Ward>[]}
+                />
               </Panel>
             </>
           );
