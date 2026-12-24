@@ -22,6 +22,8 @@ interface AssistantChatProps {
   onConfirm?: () => Promise<boolean> | void;
   /** Compact height for sidebars. */
   maxHeight?: number;
+  /** Separate history per page, so Evaluate and Engine do not share one conversation. */
+  storageKey?: string;
 }
 
 type ChatMsg = { role: 'user' | 'assistant'; text: string; source?: 'gemini' | 'fallback' | 'system' | 'error' };
@@ -44,12 +46,27 @@ function pickDraft(raw: Record<string, unknown>): Partial<AssessmentInputs> {
   return out as Partial<AssessmentInputs>;
 }
 
-export default function AssistantChat({ assessment, onConfirm, maxHeight = 300 }: AssistantChatProps) {
+/** Chat history survives refresh and navigation in the same tab. */
+function loadMessages(key: string): ChatMsg[] {
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    const parsed = raw ? (JSON.parse(raw) as ChatMsg[]) : null;
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : [GREETING];
+  } catch {
+    return [GREETING];
+  }
+}
+
+export default function AssistantChat({ assessment, onConfirm, maxHeight = 300, storageKey = 'dishadharti.chat.assess' }: AssistantChatProps) {
   const { inputs, setInputs, result, submit } = usePlan();
+ fix/bug-list-state-persistence
+  const [messages, setMessages] = useState<ChatMsg[]>(() => loadMessages(storageKey));
+
   const [messages, setMessages] = useState<ChatMsg[]>([GREETING]);
   // What Disha has extracted from this conversation. Starts empty: the form's
   // defaults are not something the user said, so they must not be sent back as a draft.
   const [chatDraft, setChatDraft] = useState<Partial<AssessmentInputs>>({});
+  main
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<'collecting' | 'ready' | 'confirmed'>('collecting');
@@ -62,7 +79,12 @@ export default function AssistantChat({ assessment, onConfirm, maxHeight = 300 }
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages]);
+    try {
+      window.sessionStorage.setItem(storageKey, JSON.stringify(messages.slice(-60)));
+    } catch {
+      // Storage unavailable: the conversation still works in memory.
+    }
+  }, [messages, storageKey]);
 
   const send = async () => {
     const text = input.trim();

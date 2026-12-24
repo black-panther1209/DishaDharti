@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button, EmptyState, PageHeader, Panel, Pill } from '../../components/ui';
 import { SelectField } from '../../components/Field';
 import { WARDS } from '../../config';
+import { useSessionState } from '../../lib/useSessionState';
 import { scoreProposal, type ScoreResult } from '../../services/climateApi';
 import { usePlan } from '../../state/PlanContext';
 import type { MaterialLine } from '../../types';
@@ -59,11 +60,11 @@ const FACTORS: { key: string; label: string; upIsGood: boolean }[] = [
 
 export default function ScenarioPlanner() {
   const { result, inputs } = usePlan();
-  const [swaps, setSwaps] = useState<Partial<Record<SwapCategory, string>>>({});
-  const [scenarioWard, setScenarioWard] = useState<number | ''>('');
-  const [canopyLever, setCanopyLever] = useState(0);
+  const [swaps, setSwaps] = useSessionState<Partial<Record<SwapCategory, string>>>('dishadharti.scenario.swaps', {});
+  const [scenarioWard, setScenarioWard] = useSessionState<number | ''>('dishadharti.scenario.ward', '');
+  const [canopyLever, setCanopyLever] = useSessionState<number>('dishadharti.scenario.canopy', 0);
   const [rescoring, setRescoring] = useState(false);
-  const [scenario, setScenario] = useState<ScoreResult | null>(null);
+  const [scenario, setScenario] = useSessionState<ScoreResult | null>('dishadharti.scenario.result', null);
   const [scenarioError, setScenarioError] = useState<string | null>(null);
 
   const baseWard = result?.ward ?? inputs.wardNo;
