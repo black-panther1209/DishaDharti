@@ -5,6 +5,9 @@ import DataGate from '../../components/DataGate';
 import { DemoBadge, EmptyState, MetricCard, PageHeader, Panel, Pill } from '../../components/ui';
 import { useAsync } from '../../lib/useAsync';
 import { usePlan } from '../../state/PlanContext';
+ fix/bug-list-input-validation
+import { LIMITS } from '../../config';
+
  fix/bug-list-state-persistence
 import { useSessionState } from '../../lib/useSessionState';
 
@@ -44,6 +47,16 @@ function riskTone(risk: string): Priority {
   return 'low';
 }
 
+/** Client-side check for the Engine score form, so the server's raw messages never reach the user. */
+function areaProblem(builtUp: number, plot: number): string | null {
+  const { minAreaSqm, maxAreaSqm } = LIMITS;
+  if (!Number.isFinite(builtUp) || builtUp < minAreaSqm) return `Built-up area must be at least ${minAreaSqm} m².`;
+  if (!Number.isFinite(plot) || plot < minAreaSqm) return `Plot area must be at least ${minAreaSqm} m².`;
+  if (builtUp > maxAreaSqm || plot > maxAreaSqm) return `Areas cannot exceed ${maxAreaSqm.toLocaleString('en-IN')} m².`;
+  if (builtUp > plot) return 'Built-up area cannot exceed plot area.';
+  return null;
+}
+
 export default function Engine() {
   const state = useAsync(fetchWardScores);
   const { result } = usePlan();
@@ -78,6 +91,12 @@ export default function Engine() {
 
   const handleScore = async (e: React.FormEvent) => {
     e.preventDefault();
+    const problem = areaProblem(builtUp, plotArea);
+    if (problem) {
+      setScoreError(problem);
+      setScoreResult(null);
+      return;
+    }
     setScoring(true);
     setScoreError(null);
     setScoreResult(null);
@@ -167,18 +186,24 @@ export default function Engine() {
               <Panel title="Score a proposal" note="Uses the real ML pipeline (epoch cube + tree census + SCS-CN flood + night LST heat + carbon).">
                 <form onSubmit={handleScore} style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+ fix/bug-list-layout-a11y
+                    <label htmlFor="engine-ward" style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Ward</label>
+                    <select id="engine-ward" value={scoreWard} onChange={(e) => setScoreWard(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26' }}>
+                      {sortedWards.map((w) => <option key={w.ward} value={w.ward}>Ward {w.ward}</option>)}
+
                     <label style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Ward</label>
                     <select value={scoreWard} onChange={(e) => setScoreWard(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26' }}>
                       {WARDS.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
+ main
                     </select>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <label style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Built-up area (m²)</label>
-                    <input type="number" value={builtUp} onChange={(e) => setBuiltUp(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26', width: '120px' }} />
+                    <label htmlFor="engine-built" style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Built-up area (m²)</label>
+                    <input id="engine-built" type="number" value={builtUp} onChange={(e) => setBuiltUp(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26', width: '120px' }} />
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <label style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Plot area (m²)</label>
-                    <input type="number" value={plotArea} onChange={(e) => setPlotArea(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26', width: '120px' }} />
+                    <label htmlFor="engine-plot" style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Plot area (m²)</label>
+                    <input id="engine-plot" type="number" value={plotArea} onChange={(e) => setPlotArea(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26', width: '120px' }} />
                   </div>
                   <button type="submit" className="btn btn--primary btn--md" disabled={scoring}>
                     {scoring ? 'Scoring...' : 'Score proposal'}

@@ -74,7 +74,7 @@ button, input, select { font: inherit; color: inherit; }
 /* every route sits above the scene */
 #root > :not(.atmo):not(.skip) { position: relative; z-index: 2; }
 
-.plain { max-width: 720px; margin: 0 auto; padding: 96px 16px; display: grid; gap: 16px; background: var(--panel); border-radius: var(--r); }
+.plain { max-width: 720px; margin: 48px auto; padding: 96px 16px; display: grid; gap: 16px; background: var(--panel); border-radius: var(--r); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

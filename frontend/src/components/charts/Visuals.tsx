@@ -66,6 +66,8 @@ export interface Tile {
   col: number;
   row: number;
   dimmed?: boolean;
+  /** removed from the map (e.g. filtered out); its grid cell stays reserved */
+  hidden?: boolean;
   /** dark text on light tiles */
   darkText?: boolean;
 }
@@ -88,7 +90,7 @@ export function ConceptMap({
   return (
     <figure className="cmap">
       <div className="cmap__grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }} role="group" aria-label={ariaLabel}>
-        {tiles.map((t) => (
+        {tiles.filter((t) => !t.hidden).map((t) => (
           <button
             key={t.id}
             type="button"

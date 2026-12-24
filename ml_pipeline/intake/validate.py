@@ -22,6 +22,11 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from ml_pipeline.core import geometry as G
 
+# Limits shared with frontend/src/config.ts (LIMITS). Keep in step.
+MAX_AREA_SQM = 1_000_000.0
+MAX_STOREYS = 100
+MAX_QUANTITY_KG = 1_000_000_000.0
+
 Coord = Tuple[float, float]
 
 MANDATORY = (
@@ -199,7 +204,7 @@ def validate_submission(
                     res.indicators["dist_to_storm_drain_m"] = None
 
     # --- numeric form fields -------------------------------------------
-    def num(key: str, minimum: float = 0.0) -> Optional[float]:
+    def num(key: str, minimum: float = 0.0, maximum: Optional[float] = None) -> Optional[float]:
         v = payload.get(key)
         if v is None or v == "":
             return None
@@ -211,10 +216,13 @@ def validate_submission(
         if f < minimum:
             res.add_error(f"{key}_negative", f"{key} must be >= {minimum}, got {f}", key)
             return None
+        if maximum is not None and f > maximum:
+            res.add_error(f"{key}_too_large", f"{key} must be <= {maximum:g}, got {f:g}", key)
+            return None
         return f
 
-    built_up = num("builtUpAreaSqm", 1.0)
-    plot = num("plotAreaSqm", 1.0)
+    built_up = num("builtUpAreaSqm", 1.0, MAX_AREA_SQM)
+    plot = num("plotAreaSqm", 1.0, MAX_AREA_SQM)
 
     # New explicit inputs (Session 5). Backward compatible: fall back to the
     # legacy single area when the new keys are absent, but label them legacy.
@@ -331,6 +339,14 @@ def validate_submission(
                               f"Use kg, or m3 for concrete/brick (converted with documented density).",
                               "materials")
                 continue
+            if qty_kg < 0:
+                res.add_error("material_quantity_negative",
+                              f"materials[{i}] ({name}) quantity cannot be negative.", "materials")
+                continue
+            if qty_kg > MAX_QUANTITY_KG:
+                res.add_error("material_quantity_too_large",
+                              f"materials[{i}] ({name}) quantity exceeds {MAX_QUANTITY_KG:g} kg.", "materials")
+                continue
             clean.append({"name": str(name), "quantityKg": qty_kg})
         if clean:
             res.site["materials"] = clean
@@ -343,9 +359,16 @@ def validate_submission(
     storeys = payload.get("storeys")
     if storeys not in (None, ""):
         try:
-            res.site["storeys"] = int(storeys)
+            storeys_f = float(storeys)
         except (TypeError, ValueError):
-            res.add_warning("storeys_invalid", "storeys should be an integer.", "storeys")
+            storeys_f = None
+        # Reject rather than truncate: int(2.5) silently became 2 before.
+        if storeys_f is None or not storeys_f.is_integer():
+            res.add_error("storeys_invalid", f"storeys must be a whole number, got {storeys!r}.", "storeys")
+        elif not 1 <= storeys_f <= MAX_STOREYS:
+            res.add_error("storeys_out_of_range", f"storeys must be between 1 and {MAX_STOREYS}, got {int(storeys_f)}.", "storeys")
+        else:
+            res.site["storeys"] = int(storeys_f)
 
     ptype = payload.get("projectType")
     if ptype:

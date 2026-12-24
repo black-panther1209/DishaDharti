@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import DataGate from '../../components/DataGate';
 import { ConceptMap, waterColor } from '../../components/charts/Visuals';
+import DataTable from '../../components/DataTable';
+import type { DataColumn } from '../../components/DataTable';
 import { EmptyState, MetricCard, PageHeader, Panel, Pill, Segmented } from '../../components/ui';
 import { RangeField } from '../../components/Field';
 import { getFloodAreas } from '../../data/api';
@@ -106,7 +108,7 @@ export default function FloodRisk() {
                         color: waterColor(share),
                         col: a.col,
                         row: a.row,
-                        dimmed: !rows.some((r) => r.id === a.id),
+                        hidden: !rows.some((r) => r.id === a.id),
                         darkText: share < 0.45,
                       };
                     })}
@@ -131,30 +133,24 @@ export default function FloodRisk() {
                 </Panel>
               </div>
 
-              <Panel title="Wards ranked" note="Built-up share and flood factor are measured (satellite cube / ML scorer). The flagging threshold is an illustrative heuristic, not a hydrological model.">
-                {rows.length === 0 ? (
-                  <EmptyState title="No areas match this filter" text="Choose a different risk level." />
-                ) : (
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr><th>Ward</th><th>Risk</th><th className="n">Flood factor</th><th className="n">Built-up</th><th className="n">Exposure at {rain} mm/h</th><th>Suggested first action</th></tr>
-                      </thead>
-                      <tbody>
-                        {rows.map((a) => (
-                          <tr key={a.id} className={a.id === selected ? 'is-sel' : ''}>
-                            <td><button type="button" className="linkbtn" onClick={() => setSelected(a.id)}>{a.name}</button></td>
-                            <td><Pill tone={a.risk} /></td>
-                            <td className="n">{a.flood_score != null ? a.flood_score : '—'}</td>
-                            <td className="n">{a.pavedPct}%</td>
-                            <td className="n">{Math.round(exposureShare(a, rain) * 100)}%</td>
-                            <td>{a.action}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+              <Panel title="Wards ranked" note="Sorted by flood factor by default; click a column heading to re-sort. Built-up share and flood factor are measured (satellite cube / ML scorer). The flagging threshold is an illustrative heuristic, not a hydrological model.">
+                <DataTable<FloodArea>
+                  rows={rows}
+                  rowKey={(a) => a.id}
+                  rowClass={(a) => (a.id === selected ? 'is-sel' : '')}
+                  searchText={(a) => `${a.name} ${a.action}`}
+                  searchLabel="Search wards"
+                  defaultSortKey="flood"
+                  emptyText="No areas match this filter."
+                  columns={[
+                    { key: 'ward', label: 'Ward', sortValue: (a) => a.name, render: (a) => <button type="button" className="linkbtn" onClick={() => setSelected(a.id)}>{a.name}</button> },
+                    { key: 'risk', label: 'Risk', sortValue: (a) => ({ high: 0, med: 1, low: 2 })[a.risk], render: (a) => <Pill tone={a.risk} /> },
+                    { key: 'flood', label: 'Flood factor', numeric: true, sortValue: (a) => a.flood_score ?? -1, render: (a) => (a.flood_score != null ? a.flood_score : '—') },
+                    { key: 'built', label: 'Built-up', numeric: true, sortValue: (a) => a.pavedPct, render: (a) => `${a.pavedPct}%` },
+                    { key: 'exposure', label: `Exposure at ${rain} mm/h`, numeric: true, sortValue: (a) => exposureShare(a, rain), render: (a) => `${Math.round(exposureShare(a, rain) * 100)}%` },
+                    { key: 'action', label: 'Suggested first action', sortValue: (a) => a.action, render: (a) => a.action },
+                  ] as DataColumn<FloodArea>[]}
+                />
               </Panel>
             </>
           );

@@ -7,7 +7,7 @@
 .landing__hero h1 { font-size: clamp(2.4rem, 6.4vw, 4.6rem); }
 .landing__cta { display: grid; justify-items: center; gap: 10px; }
 .cta { min-width: 220px; font-size: 1.2rem; }
-.cta__hint { font-size: 0.88rem; font-weight: 600; }
+.cta__hint { font-size: 0.88rem; font-weight: 600; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; }
 /* "Build a Better City" guide: thin arrow that runs from grey to green, toward the green side */
 .guide { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 12px; margin-top: 8px; padding: 6px 18px; border-radius: 99px; background: rgba(255, 252, 246, 0.8); border: 1px solid var(--line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .guide__text { font-size: 0.9rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); text-shadow: none; }
@@ -35,7 +35,7 @@
 .landing.is-leaving { pointer-events: none; }
 
 /* ================= Assessment ================= */
-.assess__bar { position: sticky; top: 0; z-index: 8; display: flex; justify-content: space-between; align-items: center; padding: 10px clamp(16px, 4vw, 40px); background: rgba(255, 252, 246, 0.92); border-bottom: 1px solid var(--line); }
+.assess__bar { position: sticky; top: 0; z-index: 8; display: flex; justify-content: space-between; align-items: center; padding: 10px clamp(16px, 4vw, 40px); background: #fffcf6; border-bottom: 1px solid var(--line); }
 .assess__link { font-weight: 600; text-decoration: none; color: var(--ink); }
 .assess { animation: fadein 0.5s ease both; min-width: 0; }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
@@ -45,7 +45,7 @@
 .assess__panels { display: grid; gap: 16px; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
 .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
-.assess__actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.assess__actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; position: sticky; bottom: 0; z-index: 7; background: var(--panel); padding: 12px 0; border-top: 1px solid var(--line); }
 .assess__status { min-height: 28px; }
 .status { font-weight: 600; font-size: 0.95rem; }
 .status--warn { color: var(--heat); }
