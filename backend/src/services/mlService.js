@@ -102,6 +102,7 @@ export async function getScore(input, config) {
     epoch: input.epoch || 2024,
     impervious: input.impervious,
     vegetation: input.vegetation,
+    vegetationOverride: input.vegetationOverride,
     water: input.water,
     slope: input.slope,
   };

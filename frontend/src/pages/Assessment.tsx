@@ -10,6 +10,18 @@ import AssistantChat from '../components/AssistantChat';
 import { usePlan } from '../state/PlanContext';
 import type { AssessmentInputs, MaterialLine } from '../types';
 
+/** Every tree action the scorer can assign. Keep in sync with ml_pipeline/core/canopy.py. */
+const KNOWN_TREE_ACTIONS = ['FELL_AND_COMPENSATE', 'MUST_PRESERVE', 'PRESERVE', 'RELOCATE', 'REMOVE_DEAD'] as const;
+
+/** One number format for every count on the ledger, so rows never mix 82004 and 1,13,470. */
+const fmtCount = (n: number | null | undefined) => (n == null ? '—' : Number(n).toLocaleString('en-IN'));
+
+/** Trees the action counts do not account for. Shown as a row rather than hidden. */
+const unclassifiedTrees = (c: { total_trees?: number; action_counts?: Record<string, number> }) => {
+  const known = KNOWN_TREE_ACTIONS.reduce((sum, k) => sum + (c.action_counts?.[k] ?? 0), 0);
+  return Math.max(0, (c.total_trees ?? 0) - known);
+};
+
 export default function Assessment() {
   const { inputs, setInput, resetInputs, errors, status, errorMessage, result, stale, submit, dismissError } = usePlan();
   const loading = status === 'loading';
@@ -118,7 +130,7 @@ export default function Assessment() {
                       value={m.quantityKg}
                       onChange={(v) => setMaterialLine(i, { quantityKg: v })}
                     />
-                    <Button type="button" variant="ghost" onClick={() => removeMaterial(i)} style={{ marginBottom: '6px' }}>
+                    <Button type="button" variant="ghost" aria-label={`Remove material line ${i + 1}`} onClick={() => removeMaterial(i)} style={{ marginBottom: '6px' }}>
                       Remove
                     </Button>
                   </div>
@@ -283,12 +295,17 @@ function Results({
           <SectionBand>Tree canopy ledger</SectionBand>
           <Panel title="Ward tree census ledger" note="Trees come from the 2019 census for the ward. Without a drawn site geometry the scorer treats every census tree as obstructed — its conservative default.">
             <dl className="mlist">
-              <div><dt>Census trees in ward</dt><dd>{canopy.total_trees?.toLocaleString('en-IN') ?? '—'}</dd></div>
+              <div><dt>Census trees in ward</dt><dd>{fmtCount(canopy.total_trees)}</dd></div>
               <div><dt>Canopy cover (existing)</dt><dd>{canopy.canopy_cover_pct?.toFixed?.(1) ?? '—'}%</dd></div>
               <div><dt>Canopy cover (proposed)</dt><dd>{canopy.canopy_cover_pct_proposed?.toFixed?.(1) ?? '—'}%</dd></div>
-              <div><dt>Fell with compensation</dt><dd>{canopy.action_counts?.FELL_AND_COMPENSATE ?? '—'}</dd></div>
-              <div><dt>Must preserve (no felling)</dt><dd>{canopy.action_counts?.MUST_PRESERVE ?? canopy.always_preserve_count ?? '—'}</dd></div>
-              <div><dt>Relocate</dt><dd>{canopy.action_counts?.RELOCATE ?? '—'}</dd></div>
+              <div><dt>Fell with compensation</dt><dd>{fmtCount(canopy.action_counts?.FELL_AND_COMPENSATE ?? 0)}</dd></div>
+              <div><dt>Must preserve (no felling)</dt><dd>{fmtCount(canopy.action_counts?.MUST_PRESERVE ?? canopy.always_preserve_count ?? 0)}</dd></div>
+              <div><dt>Retained in place (outside footprint)</dt><dd>{fmtCount(canopy.action_counts?.PRESERVE ?? 0)}</dd></div>
+              <div><dt>Relocate</dt><dd>{fmtCount(canopy.action_counts?.RELOCATE ?? 0)}</dd></div>
+              <div><dt>Dead, removed</dt><dd>{fmtCount(canopy.action_counts?.REMOVE_DEAD ?? 0)}</dd></div>
+              {unclassifiedTrees(canopy) > 0 && (
+                <div><dt>Other or unclassified</dt><dd>{fmtCount(unclassifiedTrees(canopy))}</dd></div>
+              )}
               {canopy.compensatory_required && <div><dt>Compensatory saplings required</dt><dd>{canopy.compensatory_required.low?.toLocaleString('en-IN')}–{canopy.compensatory_required.high?.toLocaleString('en-IN')}</dd></div>}
             </dl>
           </Panel>

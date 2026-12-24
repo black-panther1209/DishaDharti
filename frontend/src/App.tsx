@@ -36,6 +36,32 @@ function NotFound() {
   );
 }
 
+/** Browser tab title per page, so tabs and history entries are distinguishable. */
+const PAGE_TITLES: [string, string][] = [
+  ['/assess', 'Evaluate a plan'],
+  ['/dashboard/overview', 'Overview'],
+  ['/dashboard/heat', 'Urban heat'],
+  ['/dashboard/air-quality', 'Air quality'],
+  ['/dashboard/green-cover', 'Green cover'],
+  ['/dashboard/flood-risk', 'Flood risk'],
+  ['/dashboard/scenario-planner', 'Scenario planner'],
+  ['/dashboard/engine', 'Engine'],
+];
+const BASE_TITLE = 'DishaDharti | Urban climate intelligence';
+
+function PageTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (pathname === '/') {
+      document.title = BASE_TITLE;
+      return;
+    }
+    const match = PAGE_TITLES.find(([path]) => pathname.startsWith(path));
+    document.title = match ? `${match[1]} | DishaDharti` : `Page not found | DishaDharti`;
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -43,6 +69,7 @@ export default function App() {
         <a className="skip" href="#main">Skip to content</a>
         <Atmosphere />
         <ScrollToTop />
+        <PageTitle />
         <Routes>
           <Route path="/" element={<Landing />} />
           {/* One shared shell (and one sidebar) for the assessment and every dashboard page */}

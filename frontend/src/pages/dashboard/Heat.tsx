@@ -38,6 +38,13 @@ function safeTemp(temp: number | undefined): number {
   return typeof temp === 'number' && isFinite(temp) ? temp : 0;
 }
 
+/** Signed gap to the city average, rounded before the sign is chosen so -0.04 reads +0.0, not −0.0. */
+function formatGap(delta: number): string {
+  const rounded = Math.round(delta * 10) / 10;
+  const sign = rounded < 0 ? '−' : '+';
+  return `${sign}${Math.abs(rounded).toFixed(1)}°C`;
+}
+
 function safeCanopy(canopy: number | undefined): number {
   return typeof canopy === 'number' && isFinite(canopy) ? canopy : 0;
 }
@@ -118,14 +125,18 @@ export default function Heat() {
                       display: measure === 'temp' ? `${safeTemp(w.tempC).toFixed(1)}°C` : `${safeCanopy(w.canopyPct)}%`,
                       color: measure === 'temp'
                         ? heatColor(safeTemp(w.tempC), 15, 25)
-                        : greenColor(safeCanopy(w.canopyPct), 0, 60),
+                        : greenColor(safeCanopy(w.canopyPct), 0, 100),
                       col: safeNum(w.col),
                       row: safeNum(w.row),
                       hidden: !rows.some((r) => r.id === w.id),
                       darkText: measure === 'temp' ? safeTemp(w.tempC) < 39 : safeCanopy(w.canopyPct) < 18,
                     }))}
-                  />
+                      />
+fix/bug-list-layout
                   <p className="legend"><span className="legend__ramp" data-measure={measure} />{measure === 'temp' ? 'Cooler (15°C) to hotter (25°C), night LST' : 'Less cover (0%) to 60% or more cover, satellite'}</p>
+
+                  <p className="legend"><span className="legend__ramp" data-measure={measure} />{measure === 'temp' ? 'Cooler (15°C) to hotter (25°C), night LST' : 'Less cover (0%) to more cover (100%), satellite'}</p>
+               main
                 </Panel>
 
                 <Panel title={sel ? sel.name : 'Ward details'}>
@@ -134,7 +145,11 @@ export default function Heat() {
                       <Pill tone={safePriority(sel.priority)} />
                       <dl className="mlist">
                         <div><dt>Night LST</dt><dd>{safeTemp(sel.tempC).toFixed(1)}°C</dd></div>
+fix/bug-list-layout
                         <div><dt>Against city average ({CITY_AVG_TEMP.toFixed(1)}°C)</dt><dd>{fmtGap(safeTemp(sel.tempC) - CITY_AVG_TEMP)}C</dd></div>
+
+                        <div><dt>Against city average ({CITY_AVG_TEMP.toFixed(1)}°C)</dt><dd>{formatGap(safeTemp(sel.tempC) - CITY_AVG_TEMP)}</dd></div>
+ main
                         <div><dt>Vegetation</dt><dd>{safeCanopy(sel.canopyPct)}%</dd></div>
                       </dl>
                       <p className="note">Hotter wards with low vegetation are usually the strongest candidates for planting and cool roofs.</p>

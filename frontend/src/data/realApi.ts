@@ -149,12 +149,21 @@ export const getAirSeries = async () => {
 };
 
 // Flood areas from real ward scores
+/** Flood band from the flood factor itself. Cutoffs: 50 matches the repo's own
+ *  "reduce impervious cover" rule; 35 is the 25th percentile of the 41 wards. */
+export const floodBand = (flood: number | null | undefined): 'high' | 'med' | 'low' => {
+  if (flood == null) return 'low';
+  if (flood >= 50) return 'high';
+  if (flood >= 35) return 'med';
+  return 'low';
+};
+
 export const getFloodAreas = async (): Promise<any[]> => {
   const scores = await loadWardScores();
   return Object.entries(scores).map(([ward, s]: [string, any]) => ({
     id: `ward-${ward}`,
     name: `Ward ${ward}`,
-    risk: s.risk_band === 'High' ? 'high' : s.risk_band === 'Moderate' ? 'med' : 'low',
+    risk: floodBand(s.flood),
     pavedPct: Math.round(s.built_pct ?? 0),
     action: s.flood >= 50 ? 'Reduce impervious cover' : 'Monitor',
     wardId: `ward-${ward}`,
