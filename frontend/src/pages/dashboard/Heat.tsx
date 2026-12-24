@@ -5,6 +5,7 @@ import type { DataColumn } from '../../components/DataTable';
 import { ConceptMap, BarRow, heatColor, greenColor } from '../../components/charts/Visuals';
 import { EmptyState, PageHeader, Panel, Pill, Segmented } from '../../components/ui';
 import { getWards } from '../../data/api';
+import { GRID_COLS, GRID_ROWS } from '../../data/realApi';
 import { useAsync } from '../../lib/useAsync';
 import type { Priority } from '../../types';
 
@@ -75,8 +76,26 @@ export default function Heat() {
 
   const rows = useMemo(() => {
     const w = state.data ?? [];
+fix/bug-list-maps-tables-aq
+    const f = filter === 'all' ? w : w.filter((x) => safePriority(x.priority) === filter);
+    return [...f].sort((a, b) => (sort === 'hottest'
+      ? safeTemp(b.tempC) - safeTemp(a.tempC)
+      : safeCanopy(a.canopyPct) - safeCanopy(b.canopyPct)));
+  }, [state.data, filter, sort]);
+
+  // Pick a default ward once. Filters only change what is listed, never the selection.
+  useEffect(() => {
+    if (selected == null && wards.length > 0) setSelected(wards[0].id);
+  }, [wards, selected]);
+
+  const maxT = useMemo(() => {
+    const temps = wards.map((w) => safeTemp(w.tempC)).filter((t) => t > 0);
+    return temps.length > 0 ? Math.max(...temps) : 42;
+  }, [wards]);
+
     return filter === 'all' ? w : w.filter((x) => safePriority(x.priority) === filter);
   }, [state.data, filter]);
+ main
 
   const selectedWard = useMemo(() => wards.find((w) => w.id === selected) ?? null, [wards, selected]);
 
@@ -116,6 +135,8 @@ export default function Heat() {
               <div className="two-col two-col--map">
                 <Panel title={measure === 'temp' ? 'Night LST by ward (°C)' : 'Vegetation share by ward (%)'}>
                   <ConceptMap
+                    cols={GRID_COLS}
+                    rows={GRID_ROWS}
                     ariaLabel="Ward tiles. Select a ward to see details."
                     selectedId={selected}
                     onSelect={setSelected}

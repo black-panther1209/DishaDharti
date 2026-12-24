@@ -156,7 +156,7 @@ export function Segmented<T extends string>({
 }
 
 /* ---------- States ---------- */
-export function LoadingState({ label = 'Loading sample data' }: { label?: string }) {
+export function LoadingState({ label = 'Loading data' }: { label?: string }) {
   return (
     <div className="state" role="status">
       <Loader2 className="spin" size={22} aria-hidden="true" />

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import DataGate from '../../components/DataGate';
 import { ConceptMap, waterColor } from '../../components/charts/Visuals';
@@ -7,6 +7,7 @@ import type { DataColumn } from '../../components/DataTable';
 import { EmptyState, MetricCard, PageHeader, Panel, Pill, Segmented } from '../../components/ui';
 import { RangeField } from '../../components/Field';
 import { getFloodAreas } from '../../data/api';
+import { GRID_COLS, GRID_ROWS } from '../../data/realApi';
 /** Ward flood row built by realApi from ward_scores.json (satellite cube + ML factors). */
 interface FloodArea {
   id: string;
@@ -33,13 +34,24 @@ export default function FloodRisk() {
   const { result } = usePlan();
   const [rain, setRain] = useState(60);
   const [filter, setFilter] = useState<'all' | Priority>('all');
-  const [selected, setSelected] = useState<string | null>('riverside');
+  const [selected, setSelected] = useState<string | null>(null);
   // The ML scorer reports a flood factor for the scored ward; it does not produce a
   // before/after runoff reduction, so the demo rule below stays independent of it.
   const floodFactor = result?.score.factors?.flood?.score ?? null;
 
   const areas = state.data ?? [];
-  const rows = useMemo(() => areas.filter((a) => filter === 'all' || a.risk === filter), [areas, filter]);
+  // Table is ranked by flood factor, highest first, so the top of the list is the worst ward.
+  const rows = useMemo(
+    () =>
+      areas
+        .filter((a) => filter === 'all' || a.risk === filter)
+        .sort((a, b) => (b.flood_score ?? -1) - (a.flood_score ?? -1)),
+    [areas, filter],
+  );
+  // Pick a default ward once. Filters only change what is listed, never the selection.
+  useEffect(() => {
+    if (selected == null && areas.length > 0) setSelected(areas[0].id);
+  }, [areas, selected]);
   const exposedCount = areas.filter((a) => exposureShare(a, rain) > 0).length;
 
   return (
@@ -82,8 +94,8 @@ export default function FloodRisk() {
               <div className="two-col two-col--map">
                 <Panel title="Risk map (conceptual)" actions={<Segmented<'all' | Priority> label="Filter by risk" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'high', label: 'High' }, { value: 'med', label: 'Medium' }, { value: 'low', label: 'Low' }]} />}>
                   <ConceptMap
-                    cols={3}
-                    rows={2}
+                    cols={GRID_COLS}
+                    rows={GRID_ROWS}
                     ariaLabel="Flood area tiles. Select an area for details."
                     selectedId={selected}
                     onSelect={setSelected}

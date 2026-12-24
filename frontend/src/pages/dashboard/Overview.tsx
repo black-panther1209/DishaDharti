@@ -92,7 +92,7 @@ export default function Overview() {
           </Link>
         ))}
       </div>
-      <p className="note">Source and last-updated time will appear here once live data is connected.</p>
+      <p className="note">Sources: air quality from Open-Meteo (time shown on the Air Quality page). Ward figures from the satellite cube and ML scorer, baked into the ward table.</p>
     </>
   );
 }

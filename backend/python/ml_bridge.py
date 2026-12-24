@@ -202,12 +202,15 @@ def _aq_fetch() -> Dict[str, Any]:
     fso2 = fh.get("sulphur_dioxide", [])
     fo3 = fh.get("ozone", [])
 
-    # Current = last available non-None pm25
+    # Current = the latest hour that has already happened in Pune time. The
+    # forecast runs three days ahead, so 'last hour returned' is a future reading.
+    from datetime import datetime, timedelta, timezone
+    now_ist = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%dT%H:%M")
     idx = len(ftimes) - 1
-    while idx >= 0 and (fpm25[idx] is None):
+    while idx >= 0 and (fpm25[idx] is None or ftimes[idx] > now_ist):
         idx -= 1
     if idx < 0:
-        idx = len(ftimes) - 1
+        idx = 0
 
     current = {
         "pm25": fpm25[idx] if idx < len(fpm25) else None,

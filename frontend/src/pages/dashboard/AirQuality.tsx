@@ -35,6 +35,18 @@ const aqiColor = (v: number): string => {
   return '#6a1b1b';
 };
 
+const POLLUTANT_LABEL: Record<string, string> = {
+  pm25: 'PM2.5', pm10: 'PM10', co: 'Carbon monoxide', no2: 'Nitrogen dioxide', so2: 'Sulphur dioxide', o3: 'Ozone',
+};
+
+/** Open-Meteo returns local Pune time with no offset. Show it with its zone instead of raw ISO text. */
+function formatIst(local: string | null | undefined): string {
+  if (!local) return 'unknown';
+  const date = new Date(`${local}:00+05:30`);
+  if (Number.isNaN(date.getTime())) return local;
+  return `${date.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST`;
+}
+
 export default function AirQuality() {
   const state = useAsync(getAirQuality);
   const [range, setRange] = useState<'compare' | 'regions'>('compare');
@@ -89,7 +101,7 @@ export default function AirQuality() {
 
               <Panel
                 title="Pune Air Quality: 2025 vs 2026"
-                note="PM2.5 monthly averages. 2026 measured Jan–Nov. Red = worse, green = better."
+                note="PM2.5 monthly averages, µg/m³. 2026 is shown in red where it is worse than the same month of 2025, and green where it is better."
               >
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '6px', marginBottom: '16px' }}>
                   {monthsOrder.map((m, i) => {
@@ -99,8 +111,8 @@ export default function AirQuality() {
                     return (
                       <div key={m} style={{ textAlign: 'center', padding: '6px', background: '#fffcf6', border: '1px solid rgba(40,34,26,0.12)', borderRadius: '6px' }}>
                         <div style={{ fontWeight: 600, color: '#1b2a26', fontSize: '11px' }}>{monthNames[i]}</div>
-                        <div style={{ fontSize: '18px', fontWeight: 700, color: '#a8371f' }}>{v2025 ?? '—'}</div>
-                        <div style={{ fontSize: '18px', fontWeight: 700, color: '#2e7d4f' }}>{v2026 ?? '—'}</div>
+                        <div style={{ fontSize: '18px', fontWeight: 700, color: '#4a5a55' }} title="2025">{v2025 ?? '—'}</div>
+                        <div style={{ fontSize: '18px', fontWeight: 700, color: diff == null || diff === 0 ? '#4a5a55' : diff > 0 ? '#a8371f' : '#2e7d4f' }} title="2026">{v2026 ?? '—'}</div>
                         {diff !== null && (
                           <div style={{ fontSize: '10px', color: diff > 0 ? '#a8371f' : '#2e7d4f' }}>
                             {diff > 0 ? '+' : ''}{diff.toFixed(1)}
@@ -136,11 +148,11 @@ export default function AirQuality() {
                 </div>
               </Panel>
 
-              <Panel title="Pollutant breakdown (current)" note="Individual pollutant sub-indices.">
+              <Panel title="Pollutant breakdown (current)" note="Pollutant concentrations in µg/m³ from Open-Meteo. These are not AQI sub-indices, so they are not comparable with the headline AQI.">
                 {Object.entries(d.iaqi as Record<string, { v: number }>).map(([pol, v]) => (
                   <div key={pol} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid rgba(40,34,26,0.08)' }}>
-                    <span style={{ fontSize: '13px', color: '#4a5a55' }}>{pol.toUpperCase()}</span>
-                    <b>{v.v}</b>
+                    <span style={{ fontSize: '13px', color: '#4a5a55' }}>{POLLUTANT_LABEL[pol] ?? pol.toUpperCase()}</span>
+                    <b>{v.v} <span style={{ fontWeight: 400, fontSize: '11px', color: '#4a5a55' }}>µg/m³</span></b>
                   </div>
                 ))}
                 {Object.keys(d.iaqi).length === 0 && <p className="note">No individual pollutant data available.</p>}
@@ -150,7 +162,7 @@ export default function AirQuality() {
                 <p style={{ fontSize: '13px', color: '#4a5a55', lineHeight: 1.6 }}>
                   <b>Source:</b> Open-Meteo Air Quality API (open-meteo.com) — satellite-derived, no API key needed.<br />
                   <b>Location:</b> Pune grid point (18.52°N, 73.86°E).<br />
-                  <b>Current data:</b> {d.time}
+                  <b>Current data:</b> {formatIst(d.time)}
                   {d.cache?.stale ? ' — live feed rate-limited; showing the last measured reading.' : ''}<br />
                   <b>Historical:</b> Jan 2025 – Nov 2026 monthly averages.<br />
                   <b>Limitation:</b> Modelled data, not ground station. No per-ward differentiation (grid resolution ~25km). WAQI free tier returns stale 2021 data.
