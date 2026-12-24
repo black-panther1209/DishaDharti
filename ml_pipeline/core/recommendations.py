@@ -242,6 +242,13 @@ class RecommendationEngine:
             return []
 
         skipped = skipped if skipped is not None else []
+        if ledger.get("scope") == "ward":
+            skipped.append({
+                "id": "preserve_mature_trees",
+                "reason": "the tree census covers the whole ward, not this plot; "
+                          "retaining trees on the plot cannot be modelled without a drawn site",
+            })
+            return []
         if (base.get("sub_scores") or {}).get("green") is None:
             skipped.append({
                 "id": "preserve_mature_trees",
