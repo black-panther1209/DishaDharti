@@ -5,6 +5,9 @@ import DataGate from '../../components/DataGate';
 import { DemoBadge, EmptyState, MetricCard, PageHeader, Panel, Pill } from '../../components/ui';
 import { useAsync } from '../../lib/useAsync';
 import { usePlan } from '../../state/PlanContext';
+ fix/bug-list-input-validation
+import { LIMITS } from '../../config';
+
  fix/bug-list-state-persistence
 import { useSessionState } from '../../lib/useSessionState';
 
@@ -44,6 +47,16 @@ function riskTone(risk: string): Priority {
   return 'low';
 }
 
+/** Client-side check for the Engine score form, so the server's raw messages never reach the user. */
+function areaProblem(builtUp: number, plot: number): string | null {
+  const { minAreaSqm, maxAreaSqm } = LIMITS;
+  if (!Number.isFinite(builtUp) || builtUp < minAreaSqm) return `Built-up area must be at least ${minAreaSqm} m².`;
+  if (!Number.isFinite(plot) || plot < minAreaSqm) return `Plot area must be at least ${minAreaSqm} m².`;
+  if (builtUp > maxAreaSqm || plot > maxAreaSqm) return `Areas cannot exceed ${maxAreaSqm.toLocaleString('en-IN')} m².`;
+  if (builtUp > plot) return 'Built-up area cannot exceed plot area.';
+  return null;
+}
+
 export default function Engine() {
   const state = useAsync(fetchWardScores);
   const { result } = usePlan();
@@ -78,6 +91,12 @@ export default function Engine() {
 
   const handleScore = async (e: React.FormEvent) => {
     e.preventDefault();
+    const problem = areaProblem(builtUp, plotArea);
+    if (problem) {
+      setScoreError(problem);
+      setScoreResult(null);
+      return;
+    }
     setScoring(true);
     setScoreError(null);
     setScoreResult(null);

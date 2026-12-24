@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { scoreProposal, type ScoreResult } from '../services/climateApi';
 import type { AssessmentInputs, FieldErrors, RunStatus } from '../types';
+import { LIMITS } from '../config';
 
 interface PlanContextValue {
   inputs: AssessmentInputs;
@@ -38,29 +39,51 @@ const DEFAULT_INPUTS: AssessmentInputs = {
   projectType: 'residential',
 };
 
+const MIN_AREA_SQM = LIMITS.minAreaSqm;
+const MAX_AREA_SQM = LIMITS.maxAreaSqm;
+const MAX_STOREYS = LIMITS.maxStoreys;
+const MAX_QUANTITY_KG = LIMITS.maxQuantityKg;
+
 const validate = (inputs: AssessmentInputs): FieldErrors => {
   const errors: FieldErrors = {};
   if (!inputs.planName.trim()) errors.planName = 'Give the plan a name.';
   if (!Number.isFinite(inputs.wardNo) || inputs.wardNo < 1 || inputs.wardNo > 41)
     errors.wardNo = 'Ward must be between 1 and 41.';
-  if (!Number.isFinite(inputs.builtUpAreaSqm) || inputs.builtUpAreaSqm <= 0)
-    errors.builtUpAreaSqm = 'Built-up area must be greater than 0.';
-  if (!Number.isFinite(inputs.plotAreaSqm) || inputs.plotAreaSqm <= 0)
-    errors.plotAreaSqm = 'Plot area must be greater than 0.';
-  if (
-    Number.isFinite(inputs.builtUpAreaSqm) &&
-    Number.isFinite(inputs.plotAreaSqm) &&
-    inputs.builtUpAreaSqm > inputs.plotAreaSqm
-  )
+  const area = (v: number, label: string) => {
+    if (!Number.isFinite(v)) return `${label} is required.`;
+    if (v < MIN_AREA_SQM) return `${label} must be at least ${MIN_AREA_SQM} m².`;
+    if (v > MAX_AREA_SQM) return `${label} cannot exceed ${MAX_AREA_SQM.toLocaleString('en-IN')} m².`;
+    return undefined;
+  };
+  errors.builtUpAreaSqm = area(inputs.builtUpAreaSqm, 'Built-up area');
+  errors.plotAreaSqm = area(inputs.plotAreaSqm, 'Plot area');
+  if (!errors.builtUpAreaSqm && !errors.plotAreaSqm && inputs.builtUpAreaSqm > inputs.plotAreaSqm)
     errors.builtUpAreaSqm = 'Built-up area cannot exceed plot area.';
-  if (inputs.materials.some((m) => !m.materialId.trim() || !Number.isFinite(m.quantityKg) || m.quantityKg <= 0))
-    errors.materials = 'Every material line needs a name and a positive quantity.';
-  if (inputs.builtUpPct != null && (inputs.builtUpPct < 0 || inputs.builtUpPct > 100))
-    errors.builtUpPct = 'Built-up must be between 0 and 100.';
-  if (inputs.pavedPct != null && (inputs.pavedPct < 0 || inputs.pavedPct > 100))
-    errors.pavedPct = 'Paved must be between 0 and 100.';
-  if (inputs.canopyPct != null && (inputs.canopyPct < 0 || inputs.canopyPct > 100))
-    errors.canopyPct = 'Canopy must be between 0 and 100.';
+
+  if (inputs.storeys != null) {
+    const s = inputs.storeys;
+    if (!Number.isInteger(s)) errors.storeys = 'Storeys must be a whole number.';
+    else if (s < 1 || s > MAX_STOREYS) errors.storeys = `Storeys must be between 1 and ${MAX_STOREYS}.`;
+  }
+
+  if (inputs.materials.length === 0) {
+    errors.materials = 'Add at least one material line. The carbon score needs a bill of quantities.';
+  } else if (
+    inputs.materials.some(
+      (m) => !m.materialId.trim() || !Number.isFinite(m.quantityKg) || m.quantityKg <= 0 || m.quantityKg > MAX_QUANTITY_KG,
+    )
+  ) {
+    errors.materials = `Every material line needs a name and a quantity between 0 and ${MAX_QUANTITY_KG.toLocaleString('en-IN')} kg.`;
+  }
+
+  const pct = (v: number | null | undefined, label: string) =>
+    v != null && (!Number.isFinite(v) || v < 0 || v > 100) ? `${label} must be between 0 and 100.` : undefined;
+  errors.builtUpPct = pct(inputs.builtUpPct, 'Built-up');
+  errors.pavedPct = pct(inputs.pavedPct, 'Paved');
+  errors.canopyPct = pct(inputs.canopyPct, 'Canopy');
+  const landCover = (inputs.builtUpPct ?? 0) + (inputs.pavedPct ?? 0) + (inputs.canopyPct ?? 0);
+  if (!errors.builtUpPct && !errors.pavedPct && !errors.canopyPct && landCover > 100)
+    errors.builtUpPct = `Built-up, paved and canopy together are ${landCover}% and cannot exceed 100%.`;
   return errors;
 };
 

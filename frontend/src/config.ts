@@ -69,3 +69,11 @@ export const GOAL_LABELS: Record<AssessmentGoal, string> = {
   flood: 'Flood resilience first',
   greening: 'Canopy first',
 };
+
+/** Input limits shared by Evaluate and Engine. Mirror backend/ml_pipeline intake validation. */
+export const LIMITS = {
+  minAreaSqm: 1,
+  maxAreaSqm: 1_000_000, // 100 hectares
+  maxStoreys: 100,
+  maxQuantityKg: 1_000_000_000, // 1 million tonnes per BOQ line
+} as const;

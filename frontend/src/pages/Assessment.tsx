@@ -94,7 +94,7 @@ export default function Assessment() {
                   />
                   <NumberField id="builtUpAreaSqm" label="Built-up area" unit="m²" min={1} step={1} hint="Floor space — the actual area the building occupies." value={inputs.builtUpAreaSqm} error={errors.builtUpAreaSqm} onChange={(v) => setInput('builtUpAreaSqm', v)} />
                   <NumberField id="plotAreaSqm" label="Plot area" unit="m²" min={1} step={1} hint="Total plot including open space and garden." value={inputs.plotAreaSqm} error={errors.plotAreaSqm} onChange={(v) => setInput('plotAreaSqm', v)} />
-                  <NumberField id="storeys" label="Storeys" unit="" min={1} step={1} hint="Optional. Planning-design floor count." value={inputs.storeys ?? 0} error={errors.storeys} onChange={(v) => setInput('storeys', v > 0 ? v : null)} />
+                  <NumberField id="storeys" label="Storeys" unit="" min={1} step={1} hint="Optional. Planning-design floor count." value={inputs.storeys ?? 0} error={errors.storeys} onChange={(v) => setInput('storeys', Number.isNaN(v) ? null : v)} />
                 </div>
               </Panel>
 
