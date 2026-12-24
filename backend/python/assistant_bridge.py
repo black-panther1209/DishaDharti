@@ -308,7 +308,7 @@ def main():
 
     material_ids = sorted(_load_materials()[0])
     compact_assessment = _compact_assessment(request.get("assessment"))
-    ward_table = _load_ward_table() if compact_assessment is None else None
+    ward_table = _load_ward_table()
 
     prompt = build_prompt(
         messages if isinstance(messages, list) else [],
