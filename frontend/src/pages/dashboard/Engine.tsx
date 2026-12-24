@@ -5,6 +5,11 @@ import DataGate from '../../components/DataGate';
 import { DemoBadge, EmptyState, MetricCard, PageHeader, Panel, Pill } from '../../components/ui';
 import { useAsync } from '../../lib/useAsync';
 import { usePlan } from '../../state/PlanContext';
+ fix/bug-list-state-persistence
+import { useSessionState } from '../../lib/useSessionState';
+
+import { WARDS } from '../../config';
+ main
 import { scoreProposal, type ScoreResult } from '../../services/climateApi';
 import AssistantChat from '../../components/AssistantChat';
 import EngineMap from '../../components/EngineMap';
@@ -44,11 +49,11 @@ export default function Engine() {
   const { result } = usePlan();
   const [selectedWard, setSelectedWard] = useState<number | null>(null);
   // Scoring form state
-  const [scoreWard, setScoreWard] = useState<number>(12);
-  const [builtUp, setBuiltUp] = useState<number>(2000);
-  const [plotArea, setPlotArea] = useState<number>(4000);
+  const [scoreWard, setScoreWard] = useSessionState<number>('dishadharti.engine.ward', 12);
+  const [builtUp, setBuiltUp] = useSessionState<number>('dishadharti.engine.builtUp', 2000);
+  const [plotArea, setPlotArea] = useSessionState<number>('dishadharti.engine.plot', 4000);
   const [scoring, setScoring] = useState(false);
-  const [scoreResult, setScoreResult] = useState<ScoreResult | null>(null);
+  const [scoreResult, setScoreResult] = useSessionState<ScoreResult | null>('dishadharti.engine.result', null);
   const [scoreError, setScoreError] = useState<string | null>(null);
 
   const scores = state.data ?? {};
@@ -56,11 +61,6 @@ export default function Engine() {
   const effectiveResult = scoreResult ?? result;
   const selected = selectedWard ? scores[String(selectedWard)] : null;
 
-  const sortedWards = useMemo(() => {
-    return Object.entries(scores)
-      .map(([ward, s]) => ({ ward: Number(ward), ...s }))
-      .sort((a, b) => (a.impact ?? 999) - (b.impact ?? 999));
-  }, [scores]);
 
   // Summary cards computed from the measured ward scores, never hardcoded.
   const summary = useMemo(() => {
@@ -167,9 +167,15 @@ export default function Engine() {
               <Panel title="Score a proposal" note="Uses the real ML pipeline (epoch cube + tree census + SCS-CN flood + night LST heat + carbon).">
                 <form onSubmit={handleScore} style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+ fix/bug-list-layout-a11y
                     <label htmlFor="engine-ward" style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Ward</label>
                     <select id="engine-ward" value={scoreWard} onChange={(e) => setScoreWard(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26' }}>
                       {sortedWards.map((w) => <option key={w.ward} value={w.ward}>Ward {w.ward}</option>)}
+
+                    <label style={{ fontSize: '12px', color: '#4a5a55', fontWeight: 600 }}>Ward</label>
+                    <select value={scoreWard} onChange={(e) => setScoreWard(Number(e.target.value))} style={{ padding: '8px', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', background: '#fffcf6', color: '#1b2a26' }}>
+                      {WARDS.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
+ main
                     </select>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -202,7 +208,7 @@ export default function Engine() {
                         <div key={k} style={{ padding: '8px 12px', background: '#fffcf6', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', minWidth: '100px' }}>
                           <div style={{ fontSize: '11px', color: '#4a5a55', textTransform: 'capitalize' }}>{k}</div>
                           <div style={{ fontSize: '18px', fontWeight: 700, color: '#1b2a26' }}>{v.score ?? 'N/A'}</div>
-                          <div style={{ fontSize: '10px', color: v.status === 'UNAVAILABLE' ? '#a8371f' : '#1f6b44' }}>{v.status ?? ''}</div>
+                          <div style={{ fontSize: '10px', color: v.status === 'UNAVAILABLE' ? '#a8371f' : '#1f6b44' }}>{v.status === 'OK' ? 'measured' : (v.status ?? '')}</div>
                         </div>
                       ))}
                     </div>
@@ -211,7 +217,7 @@ export default function Engine() {
                         <h4 style={{ fontSize: '13px', fontWeight: 600, color: '#1c5535', marginBottom: '8px' }}>Recommendations</h4>
                         {effectiveResult.recommendations.map((rec, i) => (
                           <div key={i} style={{ padding: '8px 12px', marginBottom: '6px', background: '#fffcf6', border: '1px solid rgba(40,34,26,0.18)', borderRadius: '6px', fontSize: '13px' }}>
-                            <b>{rec.title || `Recommendation ${i + 1}`}</b>
+                            <b>{rec.action || rec.title || `Recommendation ${i + 1}`}</b>
                             {rec.description && <p style={{ margin: '4px 0 0', color: '#4a5a55' }}>{rec.description}</p>}
                             {rec.impact !== undefined && <span style={{ fontSize: '11px', color: '#1f6b44' }}> Impact: {rec.impact}</span>}
                           </div>
@@ -232,7 +238,7 @@ export default function Engine() {
             {/* AI Assistant — same Disha conversation used on Evaluate a plan */}
             <div style={{ marginTop: '16px' }}>
               <Panel title="Climate Assistant" note="Free conversation. Disha knows the measured ward table and, once a proposal is scored, its computed assessment — nothing else. She never invents numbers.">
-                <AssistantChat assessment={effectiveResult} maxHeight={260} />
+                <AssistantChat assessment={effectiveResult} maxHeight={260} storageKey="dishadharti.chat.engine" />
               </Panel>
             </div>
           </>

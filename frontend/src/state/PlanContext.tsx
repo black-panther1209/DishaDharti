@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { scoreProposal, type ScoreResult } from '../services/climateApi';
 import type { AssessmentInputs, FieldErrors, RunStatus } from '../types';
 
@@ -64,15 +64,46 @@ const validate = (inputs: AssessmentInputs): FieldErrors => {
   return errors;
 };
 
+/** Session storage survives refresh and back/forward in the same tab. It does not carry over to a new tab. */
+const PLAN_STORAGE_KEY = 'dishadharti.plan.v1';
+
+interface SavedPlan {
+  inputs: AssessmentInputs;
+  result: ScoreResult | null;
+  scoredInputs: AssessmentInputs | null;
+}
+
+function loadSavedPlan(): SavedPlan | null {
+  try {
+    const raw = window.sessionStorage.getItem(PLAN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedPlan;
+    return parsed && typeof parsed.inputs === 'object' ? parsed : null;
+  } catch {
+    return null; // unreadable or storage blocked: start fresh rather than fail
+  }
+}
+
 export function PlanProvider({ children }: { children: ReactNode }) {
-  const [inputs, setInputsState] = useState<AssessmentInputs>(DEFAULT_INPUTS);
+  // Read once on mount; later renders use state.
+  const [saved] = useState<SavedPlan | null>(() => loadSavedPlan());
+  const [inputs, setInputsState] = useState<AssessmentInputs>(saved?.inputs ?? DEFAULT_INPUTS);
   const [attempted, setAttempted] = useState(false);
-  const [status, setStatus] = useState<RunStatus>('idle');
+  const [status, setStatus] = useState<RunStatus>(saved?.result ? 'success' : 'idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [result, setResult] = useState<ScoreResult | null>(null);
+  const [result, setResult] = useState<ScoreResult | null>(saved?.result ?? null);
   // The inputs that were sent for the current result.
-  const [scoredInputs, setScoredInputs] = useState<AssessmentInputs | null>(null);
+  const [scoredInputs, setScoredInputs] = useState<AssessmentInputs | null>(saved?.scoredInputs ?? null);
   const runId = useRef(0);
+
+  useEffect(() => {
+    try {
+      const plan: SavedPlan = { inputs, result, scoredInputs };
+      window.sessionStorage.setItem(PLAN_STORAGE_KEY, JSON.stringify(plan));
+    } catch {
+      // Storage full or blocked: the plan still works in memory.
+    }
+  }, [inputs, result, scoredInputs]);
 
   const errors = useMemo(() => (attempted ? validate(inputs) : {}), [attempted, inputs]);
 
@@ -87,6 +118,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const resetInputs = useCallback(() => {
     setInputsState(DEFAULT_INPUTS);
     setAttempted(false);
+    setStatus('idle'); // otherwise 'Scored. Results are below.' stayed on screen with no result
     setErrorMessage(null);
     setResult(null);
     setScoredInputs(null);

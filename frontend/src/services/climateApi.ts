@@ -166,6 +166,8 @@ export async function scoreProposal(payload: {
   projectType?: string;
   impervious?: number;
   vegetation?: number;
+  /** true when `vegetation` is a scenario what-if that replaces measured canopy. */
+  vegetationOverride?: boolean;
   water?: number;
   slope?: number;
 }): Promise<ScoreResult> {
